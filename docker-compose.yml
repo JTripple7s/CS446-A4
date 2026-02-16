@@ -1,0 +1,40 @@
+services:
+  # Flask ML web application
+  webapp:
+    build: .
+    ports:
+      - "5000:5000"
+    environment:
+      - REDIS_HOST=redis
+    depends_on:
+      redis:
+        condition: service_healthy
+
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 5s
+      retries: 3
+      start_period: 30s
+    networks:
+      - ml-network
+
+  # Redis for tracking prediction counts
+  redis:
+    image: redis:alpine
+    volumes:
+      - redis-data:/data
+
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 3
+      start_period: 30s
+    networks:
+      - ml-network
+
+volumes:
+  redis-data:
+
+networks:
+  ml-network:
+    driver: bridge
